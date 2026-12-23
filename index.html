@@ -107,7 +107,6 @@ input[type=range]{padding:0;height:34px}
       <h2>Résultats des matchs terminés <span class="pill" id="rsGen"></span></h2>
       <div id="rsAgr"><div class="empty">Cet onglet se remplit sur la version hébergée (GitHub), après la mise à jour quotidienne.</div></div>
       <div class="grid" style="margin-top:10px"><div><label for="rsQ">Rechercher une équipe</label><input id="rsQ" type="text"></div>
-      <div><label for="rsC">Championnat</label><select id="rsC"><option value="">Tous les championnats</option></select></div>
       <div><label for="rsF">Afficher</label><select id="rsF"><option value="">Tous les matchs</option><option value="c">Avec un pronostic sûr</option><option value="x">Avec au moins un pronostic perdu</option></select></div></div>
       <div id="rsList"></div>
     </div>
@@ -938,12 +937,10 @@ let SUIVI=null;
 function renderRes(){
   if(!SUIVI)return;
   const a=SUIVI.agregat,t=x=>x.n?'<b>'+x.pct+' %</b> ('+x.ok+'/'+x.n+')':'—';
-  $('#rsGen').textContent=SUIVI.generated+(SUIVI.derniere?' · dernier résultat reçu le '+SUIVI.derniere.split('-').reverse().join('/'):'');
+  $('#rsGen').textContent=SUIVI.generated;
   $('#rsAgr').innerHTML='<table><tr><td>Pronostic « sûr » ('+a.jours+' derniers jours)</td><td>'+t(a.niveau_sur||a.pari_conseille)+'</td></tr>'+(a.niveau_70?'<tr><td>Pronostic « 70 % »</td><td>'+t(a.niveau_70)+'</td></tr><tr><td>Pronostic « 60 % »</td><td>'+t(a.niveau_60)+'</td></tr><tr><td>Pari risqué</td><td>'+t(a.risque)+'</td></tr>':'')+'<tr><td>Bon résultat 1/N/2</td><td>'+t(a.issue_1x2)+'</td></tr><tr><td>Score exact (1er choix)</td><td>'+t(a.score_exact)+'</td></tr><tr><td>Score exact dans les 3 propositions</td><td>'+t(a.score_dans_top3)+'</td></tr></table><p class="note">Trois pronostics par match (sûr, 70 %, 60 %) sur des marchés variés, choisis selon les points forts des équipes et leurs 5 derniers matchs, plus un pari risqué à cote élevée. Le 1/N/2 et le score exact restent par nature difficiles : ne comptez pas dessus à 80 %.</p>';
-  const sc=$('#rsC');if(sc.options.length<=1){[...new Set(SUIVI.matchs.map(m=>m.comp))].sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sc.appendChild(o)})}
-  const q=$('#rsQ').value.trim().toLowerCase(),f=$('#rsF').value,fc=sc.value;let h='',day='';
+  const q=$('#rsQ').value.trim().toLowerCase(),f=$('#rsF').value;let h='',day='';
   SUIVI.matchs.forEach(m=>{
-    if(fc&&m.comp!==fc)return;
     if(q&&!(m.home+' '+m.away).toLowerCase().includes(q))return;
     if(f==='c'&&!m.conseille)return;if(f==='x'&&!(m.tiers&&m.tiers.some(t=>t.ok===false)))return;
     if(m.date!==day){day=m.date;h+='<h2 style="margin-top:12px;font-size:14px;color:var(--mu)">'+esc(m.date)+'</h2>'}
@@ -953,9 +950,9 @@ function renderRes(){
      ''+(m.tiers&&m.tiers.length?m.tiers.map(t=>'<small>'+esc(t.nom)+' : '+esc(t.label)+' ('+pc(t.p)+') '+(t.ok===true?'<span class="ok">✓</span>':t.ok===false?'<span class="ko">✗</span>':'?')+'</small>').join('<br>')+'<br>':'')+(m.risque?'<small>Risqué : '+esc(m.risque.label)+' (cote ≈ '+fx(m.risque.cote,2)+') '+(m.risque.ok===true?'<span class="ok">✓</span>':m.risque.ok===false?'<span class="ko">✗</span>':'?')+'</small><br>':'')+
      '<small>Score prévu '+(m.prevu?m.prevu[0]+'-'+m.prevu[1]:'–')+(m.score_ok?' <span class="ok">✓</span>':'')+(m.retro?' · recalculé a posteriori':'')+'</small></div>';
   });
-  $('#rsList').innerHTML=h||'<div class="empty">Aucun match avec ces filtres.<br><small>Dernier résultat disponible dans les données : '+esc(SUIVI.derniere||'?')+' · '+SUIVI.matchs.length+' match(s) suivis sur '+a.jours+' jours.</small></div>';
+  $('#rsList').innerHTML=h||'<div class="empty">Aucun match.</div>';
 }
-['#rsQ','#rsF','#rsC'].forEach(x=>$(x).addEventListener('input',renderRes));
+['#rsQ','#rsF'].forEach(x=>$(x).addEventListener('input',renderRes));
 (async function(){try{const r=await fetch(BASE+'suivi.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;SUIVI=await r.json();renderRes()}catch(e){}})();
 /* Fiabilité : lecture de backtest.json (version hébergée) */
 (async function(){try{
